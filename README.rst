@@ -20,6 +20,9 @@ json2xml
 
 json2xml is a Python library and CLI for converting JSON data into XML. It is designed for teams that need predictable XML output, Python-first ergonomics, and a faster native path when conversion speed matters.
 
+.. image:: ./json2xml-cli-demo.gif
+   :alt: Terminal recording of json2xml-py converting orders.json into pretty-printed XML
+
 Documentation: https://json2xml.readthedocs.io.
 
 The library was initially dependent on the `dict2xml` project, but it has now been integrated into json2xml itself. This has led to cleaner code, the addition of types and tests, and overall improved performance.

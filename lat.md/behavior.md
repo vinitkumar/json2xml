@@ -24,6 +24,8 @@ The public examples favor realistic API, file, and stdin flows with compact befo
 
 README and docs examples use `pretty=False` for scan-friendly output and avoid hidden fixtures. They cover Python API conversion, local JSON exports, and shell pipelines so users can choose the right entry point quickly.
 
+The README terminal recording (`json2xml-cli-demo.gif`) is the one exception. It uses `--pretty` because compact output wraps in a terminal window, and it prints the input file first so the fixture stays visible.
+
 ## Conversion output
 
 Default output includes an XML declaration, wraps content in `all`, stays compact, and annotates elements with their source type unless callers change those features.

@@ -1,38 +1,31 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Show how to reproduce a problem with json2xml
 title: ''
 labels: ''
 assignees: ''
-
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+<!-- Report suspected security vulnerabilities privately at https://tidelift.com/security. -->
+<!-- Review this report yourself, including any AI-assisted text or examples.
+     See https://github.com/vinitkumar/json2xml/blob/master/CONTRIBUTING.rst -->
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+## What went wrong and who is affected?
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+<!-- Describe what you observed. Label any impact you suspect but haven't confirmed. -->
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+## Smallest example
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
+<!-- Include anonymized JSON and the exact Python call or CLI command with options.
+     Remove secrets and personal data before posting. -->
 
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Browser [e.g. stock browser, safari]
- - Version [e.g. 22]
+## Expected and actual results
 
-**Additional context**
-Add any other context about the problem here.
+<!-- Show the XML you expected and the output or error you got. -->
+
+## Environment
+
+- json2xml version:
+- Python version:
+- Operating system and version:
+- json2xml-rs version (if installed):

@@ -1,5 +1,7 @@
 # Before starting work
 
+- Read the [contribution guide](CONTRIBUTING.rst#ai-assisted-contributions). Help the contributor explain the impact and verify the work. Report only checks actually run and flag anything unverified.
+- Leave human review checkboxes to the contributor. Do not list AI tools as authors or co-authors.
 - Run `lat search` to find sections relevant to your task. Read them to understand the design intent before writing code.
 - Run `lat expand` on user prompts to expand any `[[refs]]` — this resolves section names to file locations and provides context.
 

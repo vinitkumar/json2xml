@@ -410,7 +410,11 @@ in case any of the input(file, string or API URL) returns invalid JSON.
 Development
 ^^^^^^^^^^^
 
-This project uses modern Python development practices. Here's how to set up a development environment:
+Before filing an issue or opening a pull request, read the
+`contribution guide <https://github.com/vinitkumar/json2xml/blob/master/CONTRIBUTING.rst>`_.
+AI tools are welcome. Review your work and be ready to explain it.
+
+Use uv to set up your local environment.
 
  .. code-block:: console
 

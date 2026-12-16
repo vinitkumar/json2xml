@@ -7,7 +7,25 @@ Contributing
 Contributions are welcome, and they are greatly appreciated! Every little bit
 helps, and credit will always be given.
 
-You can contribute in many ways:
+AI-assisted contributions
+-------------------------
+
+You can use AI tools to contribute to json2xml. You take responsibility
+for everything you submit.
+
+* Review your code, tests, documentation, commit messages and issue reports
+  before submitting them. Check generated claims and examples yourself.
+* Be ready to explain every changed line and why the change matters to
+  json2xml users. Follow the project's existing code and documentation style.
+* Only list people as authors or co-authors. Leave AI tools out of
+  ``Co-authored-by`` trailers.
+
+If you're stuck, open a draft pull request, mark any unreviewed material
+and ask a specific question. Finish your own review before requesting one.
+
+Maintainers may close issues or pull requests that don't meet these
+expectations without review. Repeated violations may lead to a ban from
+contributing.
 
 Good First Contributions
 ------------------------
@@ -26,13 +44,18 @@ Types of Contributions
 Report Bugs
 ~~~~~~~~~~~
 
-Report bugs at https://github.com/vinitkumar/json2xml/issues.
+Report bugs at https://github.com/vinitkumar/json2xml/issues. Report suspected
+security vulnerabilities privately through the
+`Tidelift security contact <https://tidelift.com/security>`_.
 
 If you are reporting a bug, please include:
 
-* Your operating system name and version.
-* Any details about your local setup that might be helpful in troubleshooting.
-* Detailed steps to reproduce the bug.
+* What you observed, who it affects and what is still hypothetical.
+* The smallest example that reproduces the problem. For conversion bugs,
+  include anonymized JSON, the Python call or CLI command with options,
+  the expected XML and the actual output or error.
+* Your json2xml, Python and operating system versions. Mention the
+  ``json2xml-rs`` version if you use the Rust extension.
 
 Fix Bugs
 ~~~~~~~~
@@ -60,7 +83,7 @@ The best way to send feedback is to file an issue at https://github.com/vinitkum
 
 If you are proposing a feature:
 
-* Explain in detail how it would work.
+* Describe the use case, what you tried and how the feature would help.
 * Keep the scope as narrow as possible, to make it easier to implement.
 * Remember that this is a volunteer-driven project, and that contributions
   are welcome :)
@@ -162,13 +185,17 @@ When making changes to the Rust code:
 Pull Request Guidelines
 -----------------------
 
-Before you submit a pull request, check that it meets these guidelines:
+The self-review guidelines under `AI-assisted contributions`_ apply to every
+pull request.
 
-1. The pull request should include tests.
-2. If the pull request adds functionality, the docs should be updated. Put
-   your new functionality into a function with a docstring, and add the
-   feature to the list in README.rst.
-3. The pull request should work for 3.7+, and for PyPy. Make sure that the tests pass for all supported Python versions.
+1. Start with a short summary, preferably in your own words. Explain what
+   changes and why. For a bug fix, link to the report or show a failing
+   example and explain the impact.
+2. Add tests for behavior changes. For new features, update the docs,
+   docstrings and feature list in ``README.rst``.
+3. Keep compatibility with the Python versions supported in
+   ``pyproject.toml``, including PyPy. List the checks you ran, their results
+   and any relevant checks you couldn't run.
 
 Tips
 ----

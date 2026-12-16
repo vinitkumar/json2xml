@@ -9,6 +9,7 @@ Start here to find the major concepts and the code they describe.
 - [[architecture]] describes the library, CLI, and backend-selection paths.
 - [[behavior]] captures conversion rules, input handling, and XPath mode.
 - [[tests]] anchors a first set of regression-critical tests to documented behavior.
+- The [contribution guide](../CONTRIBUTING.rst) covers AI-assisted contributions, bug reports and pull request review.
 
 ## Semantic search setup
 

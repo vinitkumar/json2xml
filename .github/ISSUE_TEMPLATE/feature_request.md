@@ -1,20 +1,22 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
+about: Propose a change for a specific json2xml use case
 title: ''
 labels: ''
 assignees: ''
-
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+<!-- Review this request yourself, including any AI-assisted text or examples.
+     See https://github.com/vinitkumar/json2xml/blob/master/CONTRIBUTING.rst -->
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+## What are you trying to do?
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+<!-- Describe who needs this and where the current behavior falls short. -->
 
-**Additional context**
-Add any other context or screenshots about the feature request here.
+## What would help?
+
+<!-- For conversion changes, show a small anonymized JSON input and the XML you need. -->
+
+## What have you tried?
+
+<!-- Mention any options or workarounds you considered and their limitations. -->

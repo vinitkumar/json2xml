@@ -82,7 +82,7 @@ sphinx==9.2.0
     #   sphinx-basic-ng
 sphinx-autobuild==2025.8.25
     # via -r requirements.in
-sphinx-autodoc-typehints==3.17.9
+sphinx-autodoc-typehints==3.17.10
     # via -r requirements.in
 sphinx-basic-ng==1.0.0b2
     # via furo

@@ -30,7 +30,7 @@ colorama==0.4.6
     # via sphinx-autobuild
 decorator==5.1.1
     # via autodoc
-docutils==0.21.2
+docutils==0.23.1
     # via
     #   sphinx
     #   sphinx-autodoc-typehints

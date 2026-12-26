@@ -407,8 +407,10 @@ def make_valid_xml_name(key: str, attr: dict[str, Any]) -> tuple[str, dict[str, 
     if key_is_valid_xml(key_with_underscores):
         return key_with_underscores, attr
 
-    if ":" in key and key_is_valid_xml(key.replace(":", "")):
-        return key, attr
+    if ":" in key:
+        prefix, _, local = key.partition(":")
+        if ":" not in local and key_is_valid_xml(prefix) and key_is_valid_xml(local):
+            return key, attr
 
     attr["name"] = key
     return "key", attr

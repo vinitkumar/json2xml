@@ -27,6 +27,21 @@ class TestDict2xml:
             b"</root>" == result
         )
 
+    @pytest.mark.parametrize("key", [":a", "a:", "a:b:c", "a::b", "xmlns:foo", "ns :node"])
+    def test_dict2xml_with_malformed_colon_key(self, key: str) -> None:
+        """Keys that are not valid QNames must not be emitted as element names.
+
+        A QName has exactly one colon with a valid XML name on each side;
+        anything else would produce malformed XML, so the original key is
+        carried in a ``name`` attribute on a ``key`` element instead, like
+        other invalid element names.
+        """
+        result = dicttoxml.dicttoxml({key: 1}, attr_type=False)
+        assert result == (
+            b'<?xml version="1.0" encoding="UTF-8" ?>'
+            b'<root><key name="' + key.encode() + b'">1</key></root>'
+        )
+
     def test_dict2xml_with_xmlns_namespaces(self) -> None:
         """Test dicttoxml with xmlns namespaces."""
         data = {"ns1:node1": "data in namespace 1", "ns2:node2": "data in namespace 2"}

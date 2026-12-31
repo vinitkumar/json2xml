@@ -86,6 +86,10 @@ The CLI writes the same text whether it targets stdout or a file, so redirecting
 
 Both destinations receive the document followed by exactly one newline; pretty output already ends with one and compact output gains one.
 
+### Explicit empty output path fails
+
+An explicit empty `-o` or `--output` argument should fail without writing XML to stdout, preserving the caller's choice of output destination.
+
 ## CLI failure messages
 
 These tests verify common command-line failures return short messages that name the broken input source and point users at the next valid action.

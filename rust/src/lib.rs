@@ -24,7 +24,26 @@ const SPARSE_ESCAPE_SCAN_LIMIT: u8 = 4;
 #[cfg(feature = "python")]
 #[inline]
 fn invalid_xml_char(s: &str) -> Option<char> {
-    s.chars().find(|character| {
+    // In valid UTF-8, the only forbidden XML characters are C0 controls
+    // and U+FFFE/U+FFFF (both start with 0xEF). Check whole blocks before
+    // decoding characters, keeping the scalar path for the exact diagnostic.
+    const WIDTH: usize = 16;
+    let (blocks, _) = s.as_bytes().as_chunks::<WIDTH>();
+    let clean_blocks = blocks
+        .iter()
+        .position(|block| {
+            // Check the exact control byte only in blocks that contain one.
+            // Tabs, carriage returns and newlines are ordinary XML text.
+            block.contains(&0xef)
+                || (block.iter().copied().min().unwrap() < 0x20
+                    && block
+                        .iter()
+                        .any(|&b| matches!(b, 0..=8 | 11 | 12 | 14..=31)))
+        })
+        .unwrap_or(blocks.len());
+    // A block can start in the middle of a multibyte character.
+    let start = s.floor_char_boundary(clean_blocks * WIDTH);
+    s[start..].chars().find(|character| {
         let codepoint = u32::from(*character);
         !matches!(codepoint, 0x9 | 0xA | 0xD | 0x20..=0xD7FF | 0xE000..=0xFFFD | 0x10000..=0x10FFFF)
     })
@@ -335,9 +354,16 @@ fn write_integer<W: Write + ?Sized>(out: &mut W, value: i64, cdata: bool) -> PyR
         end -= 1;
         buf[end] = b'-';
     }
-    // Digits and the sign are ASCII, so the slice is valid UTF-8 by construction.
-    let rendered = core::str::from_utf8(&buf[end..]).expect("decimal digits are ASCII");
-    write_scalar_body(out, rendered, cdata)
+    // Only decimal digits and '-' are possible, so escaping and XML
+    // validation cannot change the result, even inside CDATA.
+    if cdata {
+        write_str(out, "<![CDATA[")?;
+    }
+    out.write_all(&buf[end..])?;
+    if cdata {
+        write_str(out, "]]>")?;
+    }
+    Ok(())
 }
 
 /// Write a closing tag directly to buffer.
@@ -468,8 +494,17 @@ fn write_dict_contents<W: Write + ?Sized>(
     cfg: &ConvertConfig,
 ) -> PyResult<()> {
     for (key, val) in dict.iter() {
-        let key_py_str = key.str()?;
-        let (xml_key, name_attr_owned) = make_valid_xml_name(key_py_str.to_str()?);
+        // Borrow exact strings. Direct callers can still pass other keys,
+        // including str subclasses with their own __str__ implementation.
+        let converted;
+        let text = match key.cast_exact::<PyString>() {
+            Ok(s) => s.to_str()?,
+            Err(_) => {
+                converted = key.str()?;
+                converted.to_str()?
+            }
+        };
+        let (xml_key, name_attr_owned) = make_valid_xml_name(text);
         let name_attr = name_attr_owned.as_ref().map(|(_, v)| v.as_ref());
 
         if let Ok(list) = val.cast::<PyList>() {
@@ -535,13 +570,10 @@ fn write_list2xml_str<W: Write + ?Sized>(
     item_name: &str,
     cfg: &ConvertConfig,
 ) -> PyResult<()> {
-    // Python's historical list shape depends only on the first member.
-    let first_is_primitive = match item.get_item(0) {
-        Ok(first) => is_python_scalar(&first),
-        Err(_) => false,
-    };
-
-    if cfg.list_headers || (first_is_primitive && !cfg.item_wrap) {
+    // Only unwrapped lists need the first member to determine their shape.
+    if cfg.list_headers
+        || (!cfg.item_wrap && item.get_item(0).is_ok_and(|first| is_python_scalar(&first)))
+    {
         return write_convert_list(py, out, item, item_name, cfg);
     }
 
@@ -561,43 +593,33 @@ fn write_convert_list<W: Write + ?Sized>(
 ) -> PyResult<()> {
     // The default item_func names every member "item"; custom functions stay on Python.
     let item_name = "item";
-    // Only plain scalars borrow the parent tag when items are not wrapped. Booleans and
-    // nulls keep the item tag, matching the Python writer.
-    let (scalar_key, scalar_name_attr) = if cfg.item_wrap {
-        (Cow::Borrowed(item_name), None)
-    } else {
+    // Unwrapped scalars and dicts under list_headers borrow the same parent.
+    // Normalize it once when needed, including the empty rootless name.
+    let (parent_key, parent_attr) = if !cfg.item_wrap || cfg.list_headers {
         make_valid_xml_name(parent)
-    };
-    let scalar_name = scalar_name_attr.as_ref().map(|(_, v)| v.as_ref());
-
-    // Dict members under list_headers borrow the parent as their tag. A rootless document
-    // has no parent name, so it is normalized like any other element name rather than
-    // emitting the empty tag "<>".
-    let (header_key, header_name_attr) = make_valid_xml_name(parent);
-    let header_name = if cfg.list_headers {
-        header_name_attr.as_ref().map(|(_, v)| v.as_ref())
     } else {
-        None
+        (Cow::Borrowed(parent), None)
     };
+    let parent_name = parent_attr.as_ref().map(|(_, v)| v.as_ref());
 
     for item in list.iter() {
         if let Ok(dict) = item.cast::<PyDict>() {
             write_dict2xml_str(
                 py,
                 out,
-                header_name,
+                if cfg.list_headers { parent_name } else { None },
                 dict,
                 item_name,
                 true,
-                &header_key,
+                &parent_key,
                 cfg,
             )?;
         } else if let Ok(inner) = item.cast::<PyList>() {
             write_list2xml_str(py, out, None, inner, item_name, cfg)?;
-        } else if item.is_none() || item.is_instance_of::<PyBool>() {
+        } else if cfg.item_wrap || item.is_none() || item.is_instance_of::<PyBool>() {
             write_value(py, out, &item, item_name, None, cfg, true)?;
         } else {
-            write_value(py, out, &item, &scalar_key, scalar_name, cfg, true)?;
+            write_value(py, out, &item, &parent_key, parent_name, cfg, true)?;
         }
     }
     Ok(())
@@ -817,6 +839,28 @@ fn json2xml_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // @lat: [[tests#Conversion behavior#Rust backend parity#XML character scan boundaries]]
+    #[cfg(feature = "python")]
+    #[test]
+    fn xml_char_scan_checks_blocks_and_tail() {
+        for offset in 0..48 {
+            let prefix = "a".repeat(offset);
+            let multiline = format!("{prefix}\n\t\r🎉\u{1f}more text in this block");
+            assert_eq!(invalid_xml_char(&multiline), Some('\u{1f}'));
+            for bad in ['\0', '\u{b}', '\u{1f}', '\u{fffe}', '\u{ffff}'] {
+                assert_eq!(invalid_xml_char(&format!("{prefix}{bad}")), Some(bad));
+                assert_eq!(
+                    invalid_xml_char(&format!("{prefix}{bad}more text here!\0")),
+                    Some(bad)
+                );
+            }
+            assert_eq!(
+                invalid_xml_char(&format!("{prefix}\t\n\r\u{feff}\u{fffd}🎉")),
+                None
+            );
+        }
+    }
 
     mod escape_xml_tests {
         use super::*;

@@ -133,6 +133,17 @@ class TestRustDicttoxml:
         assert b">42</count>" in result
         assert b'type="int"' in result
 
+    # @lat: [[tests#Conversion behavior#Rust backend parity#Direct key conversion]]
+    def test_non_exact_string_keys_still_use_str(self):
+        class Key(str):
+            def __str__(self) -> str:
+                return "converted"
+
+        data = {Key("original"): 1, 2: 3}
+        assert rust_dicttoxml(data, root=False, attr_type=False) == (
+            b"<converted>1</converted><n2>3</n2>"
+        )
+
     def test_float_value(self):
         data = {"price": 19.99}
         result = rust_dicttoxml(data)
@@ -280,6 +291,13 @@ class TestRustVsPythonCompatibility:
     def test_simple_dict_matches(self):
         data = {"name": "John", "age": 30}
         rust, python = self.compare_outputs(data)
+        assert rust == python
+
+    # @lat: [[tests#Conversion behavior#Rust backend parity#Signed integer boundaries]]
+    @pytest.mark.parametrize("cdata", [False, True])
+    def test_integer_boundaries_match(self, cdata: bool):
+        data = [-(2**63) - 1, -(2**63), -1, 0, 2**63 - 1, 2**63]
+        rust, python = self.compare_outputs(data, cdata=cdata)
         assert rust == python
 
     def test_nested_dict_matches(self):

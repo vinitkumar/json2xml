@@ -227,6 +227,47 @@ contain no null values or empty containers; an empty element such as
 `<a type="null"></a>` is the one case whose pretty layout did change, since the old
 tokenizer split it across two lines.
 
+## Native writer in json2xml-rs 1.1.0
+
+On an Apple M1 Pro running macOS 27.3.1, the new writer took 12.4% less
+time for 5,000 nested records than 1.0.0. Both wheels used CPython 3.14.11,
+Rust 1.101.0, PyO3 0.29.3, maturin 1.13.1 in release mode and the macOS
+26.5 SDK. These measurements isolate the native writer.
+
+| Input | 1.0.0 median | 1.1.0 median | Time saved |
+| --- | ---: | ---: | ---: |
+| 80 multiline strings | 2.445 ms | 1.575 ms | 35.6% |
+| 80 strings with a trailing newline | 2.138 ms | 0.852 ms | 60.2% |
+| 5,000 nested records | 7.326 ms | 6.416 ms | 12.4% |
+| 20,000 signed integers | 0.980 ms | 0.557 ms | 43.1% |
+| 80 long plain strings | 2.174 ms | 0.888 ms | 59.2% |
+| 1,250 strings with dense escapes and Unicode | 1.554 ms | 1.412 ms | 9.2% |
+
+To repeat the comparison, build both versions with `maturin build --release`
+in `rust/` and install each wheel in a separate environment. Prepare the
+inputs outside the timed loop using the repository root as the working directory.
+
+```python
+from benchmarks.benchmark_security_hardening import make_payload
+from json2xml_rs import dicttoxml
+
+cases = [
+    ["one line of text with some words\n" * 800] * 80,
+    ["a" * 25000 + "\n"] * 80,
+    make_payload(5000),
+    list(range(-10000, 10000)),
+    ["regular text plain UTF-8 " * 1024] * 80,
+    ["a&b<c>d'e\"f🎉" * 18] * 1250,
+]
+```
+
+Time `dicttoxml(data, custom_root="all")` with `time.perf_counter_ns()`.
+Alternate fresh processes in ABBA then BAAB order, with A for 1.0.0 and B
+for 1.1.0. Each process warms up three times and records 17 samples per
+input. Average three calls per integer sample and time one call per sample
+otherwise. All 68 samples per version and input contribute to the medians.
+The SHA-256 digests of the XML matched for every input across versions.
+
 ## Key Observations
 
 ### 1. Rust Extension is the Best Choice for Python Users 🦀

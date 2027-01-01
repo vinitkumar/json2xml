@@ -306,6 +306,18 @@ A direct call into the extension with a value outside the gate's subset raises `
 
 The native gate is an optimization over the Python reference walk, so the two must return the same verdict for every payload; disagreeing in either direction is a correctness bug.
 
+#### XML character scan boundaries
+
+The Rust writer must report the first forbidden character across full blocks and partial tails, including after allowed XML whitespace and multibyte text spanning a block boundary.
+
+#### Direct key conversion
+
+The native API must still call Python's `str()` for non-string keys and string subclasses when borrowing exact string keys.
+
+#### Signed integer boundaries
+
+Native decimal output must match Python with and without CDATA at both signed 64-bit limits and just beyond them.
+
 ### Parser-backed names stay on Python
 
 Colon names, non-ASCII names, and names ending in whitespace should not reach the native backend, and converting them through the public wrapper should match the Python serializer.

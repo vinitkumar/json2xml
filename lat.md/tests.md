@@ -312,7 +312,7 @@ The native gate is an optimization over the Python reference walk, so the two mu
 
 #### XML character scan boundaries
 
-The Rust writer must report the first forbidden character at every position across full blocks and partial tails, while allowing XML whitespace and valid multibyte text.
+The Rust writer must report the first forbidden character across full blocks and partial tails, including after allowed XML whitespace and multibyte text spanning a block boundary.
 
 #### Direct key conversion
 

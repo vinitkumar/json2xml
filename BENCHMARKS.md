@@ -229,17 +229,19 @@ tokenizer split it across two lines.
 
 ## Native writer in json2xml-rs 1.1.0
 
-On an Apple M1 Pro running macOS 27.3.1, the new writer took 11.4% less
+On an Apple M1 Pro running macOS 27.3.1, the new writer took 12.4% less
 time for 5,000 nested records than 1.0.0. Both wheels used CPython 3.14.11,
 Rust 1.101.0, PyO3 0.29.3, maturin 1.13.1 in release mode and the macOS
 26.5 SDK. These measurements isolate the native writer.
 
 | Input | 1.0.0 median | 1.1.0 median | Time saved |
 | --- | ---: | ---: | ---: |
-| 5,000 nested records | 6.998 ms | 6.202 ms | 11.4% |
-| 20,000 signed integers | 0.960 ms | 0.532 ms | 44.6% |
-| 80 long plain strings | 2.120 ms | 0.887 ms | 58.2% |
-| 1,250 strings with dense escapes and Unicode | 1.510 ms | 1.367 ms | 9.5% |
+| 80 multiline strings | 2.445 ms | 1.575 ms | 35.6% |
+| 80 strings with a trailing newline | 2.138 ms | 0.852 ms | 60.2% |
+| 5,000 nested records | 7.326 ms | 6.416 ms | 12.4% |
+| 20,000 signed integers | 0.980 ms | 0.557 ms | 43.1% |
+| 80 long plain strings | 2.174 ms | 0.888 ms | 59.2% |
+| 1,250 strings with dense escapes and Unicode | 1.554 ms | 1.412 ms | 9.2% |
 
 To repeat the comparison, build both versions with `maturin build --release`
 in `rust/` and install each wheel in a separate environment. Prepare the
@@ -250,6 +252,8 @@ from benchmarks.benchmark_security_hardening import make_payload
 from json2xml_rs import dicttoxml
 
 cases = [
+    ["one line of text with some words\n" * 800] * 80,
+    ["a" * 25000 + "\n"] * 80,
     make_payload(5000),
     list(range(-10000, 10000)),
     ["regular text plain UTF-8 " * 1024] * 80,

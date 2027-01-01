@@ -21,7 +21,7 @@ from json2xml.backend_selector import (
     rust_renders_identically,
     rust_renders_root_identically,
 )
-from json2xml.json2xml import _validate_conversion_budget
+from json2xml.dicttoxml_fast import _validate_conversion_budget
 from json2xml.utils import InvalidDataError
 
 try:

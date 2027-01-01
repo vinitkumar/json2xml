@@ -274,6 +274,10 @@ The native payload gate enforces depth and item limits in the same visiting orde
 
 `Json2xml` skips the Python walk only when the native walk completes; builds without limit support keep the Python walk.
 
+### Single native payload walk
+
+A successful native budget check also establishes payload compatibility for that conversion. Check each subsequent call afresh and use Python for unsupported options even when the native budget check succeeds.
+
 ### Pretty printing avoids DOM reparsing
 
 Pretty output should be produced by the serializer itself rather than by constructing or reparsing a DOM.

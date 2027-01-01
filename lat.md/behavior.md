@@ -30,7 +30,7 @@ The README terminal recording (`json2xml-cli-demo.gif`) is the one exception. It
 
 Default output includes an XML declaration, wraps content in `all`, stays compact, and annotates elements with their source type unless callers change those features.
 
-[[json2xml/json2xml.py#Json2xml#to_xml]] calls [[json2xml/dicttoxml_fast.py#dicttoxml]] with the configured wrapper, root, `attr_type`, `item_wrap`, `cdata`, and `list_headers` options. It treats only `None` as absent input, so falsy JSON values still serialize. Compact output is the safe default and returns the serializer's UTF-8 bytes directly; explicit pretty output requests an indent unit from the same serializer call and is decoded to Unicode text. When `item_wrap=False`, list values repeat the parent tag instead of creating `<item>` children.
+[[json2xml/json2xml.py#Json2xml#to_xml]] passes the configured wrapper, root, `attr_type`, `item_wrap`, `cdata`, and `list_headers` options to [[json2xml/dicttoxml_fast.py#serialize_with_limits]]. It treats only `None` as absent input, so falsy JSON values still serialize. Compact output returns the serializer's UTF-8 bytes directly. Explicit pretty output requests an indent unit and is decoded to Unicode text. When `item_wrap=False`, list values repeat the parent tag instead of creating `<item>` children.
 
 The fast backend selector falls back to the pure Python serializer for root scalar payloads so values like `0`, `false`, and `""` keep the historical `<item>` element inside the configured root wrapper.
 

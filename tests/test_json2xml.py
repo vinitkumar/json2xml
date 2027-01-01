@@ -125,33 +125,20 @@ class TestJson2xml:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Json2xml should delegate through the backend selector used by fast installs."""
-        calls: list[dict[str, Any]] = []
+        render = Mock(return_value=b"<all><name>Ada</name></all>")
+        monkeypatch.setattr(json2xml.dicttoxml, "serialize_with_limits", render)
+        data: JSONValue = {"name": "Ada"}
+        xml = json2xml.Json2xml(data, wrapper="all", pretty=False).to_xml()
 
-        def fake_dicttoxml(data: Any, **kwargs: Any) -> bytes:
-            calls.append({"data": data, **kwargs})
-            return b"<all><name>Ada</name></all>"
-
-        monkeypatch.setattr(json2xml.dicttoxml, "dicttoxml", fake_dicttoxml)
-
-        xmldata = json2xml.Json2xml(
-            {"name": "Ada"}, wrapper="all", pretty=False
-        ).to_xml()
-
-        assert xmldata == b"<all><name>Ada</name></all>"
-        assert calls == [
-            {
-                "data": {"name": "Ada"},
-                "root": True,
-                "custom_root": "all",
-                "attr_type": True,
-                "item_wrap": True,
-                "xpath_format": False,
-                "cdata": False,
-                "list_headers": False,
-                "max_output_bytes": 10 * 1024 * 1024,
-                "indent": None,
-            }
-        ]
+        assert xml == b"<all><name>Ada</name></all>"
+        request, max_depth, max_items = render.call_args.args
+        assert request.obj is data
+        assert request.root and request.custom_root == "all"
+        assert request.attr_type and request.item_wrap
+        assert not request.xpath_format and not request.cdata and not request.list_headers
+        assert request.max_output_bytes == 10 * 1024 * 1024
+        assert request.indent is None
+        assert (max_depth, max_items) == (100, 100_000)
 
     def test_custom_wrapper_and_indent(self) -> None:
         data = readfromstring(
@@ -275,19 +262,19 @@ class TestJson2xml:
     ) -> None:
         """A native walk that completes within budget makes the Python walk redundant."""
         python_walk = Mock()
-        monkeypatch.setattr(json2xml, "_validate_conversion_budget", python_walk)
+        monkeypatch.setattr(json2xml.dicttoxml, "_validate_conversion_budget", python_walk)
         monkeypatch.setattr(
             json2xml.dicttoxml, "check_conversion_budget", Mock(return_value=True)
         )
 
-        assert json2xml.Json2xml({"a": 1}).to_xml() is not None
+        assert json2xml.Json2xml({"a": 1}, pretty=True).to_xml() is not None
         python_walk.assert_not_called()
 
     def test_python_walk_runs_when_native_check_declines(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         python_walk = Mock()
-        monkeypatch.setattr(json2xml, "_validate_conversion_budget", python_walk)
+        monkeypatch.setattr(json2xml.dicttoxml, "_validate_conversion_budget", python_walk)
         monkeypatch.setattr(
             json2xml.dicttoxml, "check_conversion_budget", Mock(return_value=False)
         )
@@ -334,7 +321,7 @@ class TestJson2xml:
     ) -> None:
         """Backend output cannot bypass the exact encoded-byte limit."""
         monkeypatch.setattr(
-            "json2xml.json2xml.dicttoxml.dicttoxml",
+            "json2xml.json2xml.dicttoxml.serialize_with_limits",
             Mock(return_value=b"x" * 201),
         )
 

@@ -749,7 +749,7 @@ fn key_renders_identically(key: &Bound<'_, PyAny>) -> bool {
 /// its list-shape rules to them while this writer only recognizes lists.
 ///
 /// When `max_depth` or `max_items` is given, the same walk enforces the conversion budget
-/// exactly as `_validate_conversion_budget` in `json2xml/json2xml.py` does: values are
+/// exactly as `_validate_conversion_budget` in `json2xml/dicttoxml_fast.py` does: values are
 /// visited in the same order and the same message is raised for the first violation, so
 /// the wrapper can skip its own Python-level walk. A `false` verdict says nothing about the
 /// budget; the caller must then fall back to the Python walk.

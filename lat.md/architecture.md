@@ -44,7 +44,7 @@ Make-based lint, type-check, and Python test targets run through uv's locked dev
 
 The pre-commit pyupgrade hook uses `--py311-plus` to keep Python source syntax aligned with the minimum supported interpreter.
 
-The shared `UV_RUN` command installs the complete `dev` extra from `uv.lock`. `pyproject.toml` and `uv.lock` are the only dependency declaration, so no pinned requirements files can drift from them. The type-check target overlays `ty`, while pytest configuration has one source in `pyproject.toml` and enforces 100% coverage for bare local runs. Rust extension integration stays in its dedicated workflow.
+The shared `UV_RUN` command installs the complete `dev` extra declared in `pyproject.toml` at the versions pinned in `uv.lock`. [[architecture#Dependency security|Documentation builds]] use a separate requirements file. The type-check target overlays `ty`, while pytest configuration has one source in `pyproject.toml` and enforces 100% coverage for bare local runs. Rust extension integration stays in its dedicated workflow.
 
 ## Release packaging
 
@@ -94,11 +94,11 @@ Dependency floors and lockfiles keep known vulnerable packages out of runtime an
 
 Runtime dependencies are declared in `pyproject.toml` and mirrored by `uv.lock`; legacy requirements inputs remain pinned for tooling that still consumes requirements files. Security fixes should update both resolver paths so `uv audit` and requirements-based installs agree.
 
-The urllib3 runtime floor is 2.8.0, excluding CVE-2026-97687 (HTTPS proxy TLS configuration), CVE-2026-97688 (Deflate streaming loop), and CVE-2026-97689 (unbounded chunk-size buffering). The lockfile and standalone benchmark commands use the same safe floor; `docs/requirements.txt` already pins 2.8.0. urllib3 supports Python 3.10+, so this preserves json2xml's Python 3.11+ requirement.
+The urllib3 runtime floor is 2.8.0, excluding CVE-2026-97687 (HTTPS proxy TLS configuration), CVE-2026-97688 (Deflate streaming loop), and CVE-2026-97689 (unbounded chunk-size buffering). The lockfile, standalone benchmark commands and documentation pins meet this floor. urllib3 supports Python 3.10+, so this preserves json2xml's Python 3.11+ requirement.
 
 The Rust accelerator requires PyO3 0.29.1 or newer in the 0.29 series, excluding releases affected by GHSA-36hh-v3qg-5jq4's out-of-bounds list and tuple iterator reads.
 
-Documentation builds declare Requests 2.34.2 as their minimum and regenerate `docs/requirements.txt` with pip-tools so transitive Sphinx resolution cannot select an older release.
+Read the Docs uses Python 3.14 to match the interpreter used to generate `docs/requirements.txt`. Sphinx 9.2 requires Python 3.13 or newer. To refresh the pins, run `uv tool run --python 3.14 --from pip-tools pip-compile --upgrade` in `docs/`. The input file `docs/requirements.in` keeps Requests at 2.34.2 or newer.
 
 Dependabot checks the root and documentation Python dependency manifests weekly, alongside the existing GitHub Actions monitoring, so stale security pins are surfaced automatically.
 

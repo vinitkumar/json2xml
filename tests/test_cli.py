@@ -258,6 +258,19 @@ class TestCLI:
         assert "Empty JSON file path" in result.stderr
         assert result.stdout == ""
 
+    # @lat: [[tests#CLI output#Explicit empty output path fails]]
+    @pytest.mark.parametrize("flag", ["-o", "--output"])
+    def test_empty_output_path_does_not_fall_back_to_stdout(self, flag: str) -> None:
+        """An explicit empty output path is not a request for standard output."""
+        result = subprocess.run(
+            [sys.executable, "-m", "json2xml.cli", "-s", '{"name": "John"}', flag, ""],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 1
+        assert "Empty XML output path" in result.stderr
+        assert result.stdout == ""
+
     def test_no_input_error(self) -> None:
         """Test error when no input is provided."""
         # Force isatty to return True by using a pty-like environment
@@ -652,6 +665,16 @@ class TestCLIUnitTests:
         write_output("<xml>test</xml>", None)
         captured = capsys.readouterr()
         assert "<xml>test</xml>" in captured.out
+
+    def test_write_output_rejects_empty_file_path(self, capsys: CaptureFixture[str]) -> None:
+        """The output helper also rejects an explicit empty file path."""
+        with pytest.raises(SystemExit) as exc_info:
+            write_output("<xml/>", "")
+
+        assert exc_info.value.code == 1
+        captured = capsys.readouterr()
+        assert "Empty XML output path" in captured.err
+        assert captured.out == ""
 
     def test_write_output_to_file(self) -> None:
         """Test write_output writes to file correctly."""

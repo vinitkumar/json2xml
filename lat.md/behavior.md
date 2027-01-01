@@ -36,6 +36,8 @@ The fast backend selector falls back to the pure Python serializer for root scal
 
 The Rust fast path in [[rust/src/lib.rs#write_dict_contents]] and [[rust/src/lib.rs#write_convert_list]] mirrors those Python list-wrapper rules. `list_headers=True` suppresses the outer list container and repeats the parent tag only for nested dict items, while primitive items still use the same scalar tags that Python emits.
 
+The CLI writes to stdout only when the output option is omitted; an explicit empty output path reports an actionable error instead.
+
 ## XPath 3.1 format
 
 XPath mode swaps the project-specific XML shape for the W3C `json-to-xml` mapping with typed element names and the XPath functions namespace.

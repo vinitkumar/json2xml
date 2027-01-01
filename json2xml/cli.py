@@ -192,9 +192,13 @@ class CLIApplication:
         # newline, whether the serializer emitted none, one, or several.
         text = text.rstrip("\n") + "\n"
 
-        if not output_file:
+        if output_file is None:
             self._write_stdout(text)
             return
+        if not output_file:
+            exit_with_error(
+                "Error: Empty XML output path. Pass an output file or omit --output to write to stdout."
+            )
 
         try:
             Path(output_file).write_text(text, encoding="utf-8")

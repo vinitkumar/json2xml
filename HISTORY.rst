@@ -1,4 +1,19 @@
-8.0.1 / 2026-10-16
+8.1.0 / Unreleased
+==================
+
+  * perf: check supported payloads once per conversion and speed up native XML validation, integer output and list handling in json2xml-rs 1.1.0 (PR #518)
+  * fix: Pawan Kumar (`@pawanriko <https://github.com/pawanriko>`_) reported malformed qualified names in `#513 <https://github.com/vinitkumar/json2xml/issues/513>`_ and fixed them with regression tests in `PR #514 <https://github.com/vinitkumar/json2xml/pull/514>`_
+  * fix: `@Bulquerque <https://github.com/Bulquerque>`_ added an error for explicitly empty CLI output paths, regression tests and documentation in `PR #516 <https://github.com/vinitkumar/json2xml/pull/516>`_. Omitting the option still writes to stdout.
+  * security: include the unreleased 8.0.1 urllib3 fixes and require setuptools 84.1.0 or newer for builds and development (GHSA-xmj3-9gf7-h52w)
+  * docs: refresh documentation dependencies and build with Python 3.14 on Read the Docs (PR #517)
+  * compatibility: keep Python 3.11 or later and use Rust 1.101 for accelerator source builds
+
+  Upgrade with ``python -m pip install --upgrade "json2xml[fast]==8.1.0"``
+  or omit ``[fast]`` for pure Python.
+  `Full changelog from 8.0.0 <https://github.com/vinitkumar/json2xml/compare/v8.0.0...v8.1.0>`_.
+
+
+8.0.1 / Unreleased
 ==================
 
   * security: require ``urllib3>=2.8.0`` to exclude versions affected by CVE-2026-97687, CVE-2026-97688, and CVE-2026-97689 (PR #456)

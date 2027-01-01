@@ -1,6 +1,48 @@
+# json2xml 8.1.0
+
+Unreleased.
+
+## First-time contributors
+
+Thank you to both contributors who made their first merged contributions to json2xml in this release.
+
+- **Pawan Kumar ([@pawanriko](https://github.com/pawanriko))** reported [#513](https://github.com/vinitkumar/json2xml/issues/513), fixed malformed XML tags for keys containing colons and added regression tests in [#514](https://github.com/vinitkumar/json2xml/pull/514).
+- **[@Bulquerque](https://github.com/Bulquerque)** fixed an empty CLI output path that could silently send XML to stdout. [#516](https://github.com/vinitkumar/json2xml/pull/516) also added regression tests and documented the expected behavior.
+
+## Faster compact XML
+
+The optional Rust accelerator now checks XML characters in blocks, writes signed integers directly and avoids redundant work on dictionary keys and list wrappers. The Python wrapper uses the native depth and item check to decide whether the same payload can use Rust. Each conversion checks the input again, so changing a value between calls still triggers validation.
+
+With 5,000 nested records on an Apple M1 Pro, median `Json2xml(data).to_xml()` time fell from 9.959 ms to 7.579 ms (23.9% less time). The XML matched byte for byte. See the [benchmark method and native results](https://github.com/vinitkumar/json2xml/blob/v8.1.0/BENCHMARKS.md#native-writer-in-json2xml-rs-110) and [accelerator PR #518](https://github.com/vinitkumar/json2xml/pull/518).
+
+## Compatibility and fixes
+
+- Malformed qualified names and keys using the reserved `xmlns` prefix now use the fallback `key` element with the original name in an attribute. Valid qualified names still work. [PR #514](https://github.com/vinitkumar/json2xml/pull/514)
+- An explicitly empty `--output` path now produces a CLI error. Omit the option to write to stdout. [PR #516](https://github.com/vinitkumar/json2xml/pull/516)
+- Documentation builds use Python 3.14 and refreshed dependency pins. [PR #517](https://github.com/vinitkumar/json2xml/pull/517)
+
+## Dependency security
+
+This is the first published release since 8.0.0. It includes the fixes prepared for 8.0.1 in [PR #456](https://github.com/vinitkumar/json2xml/pull/456). The minimum urllib3 version is 2.8.0 for [HTTPS proxy TLS settings](https://github.com/urllib3/urllib3/security/advisories/GHSA-8988-9cw3-xx77), [Deflate streaming](https://github.com/urllib3/urllib3/security/advisories/GHSA-gh4c-6fx4-qh6g) and [chunk-size buffering](https://github.com/urllib3/urllib3/security/advisories/GHSA-vxq7-64xx-v4gw).
+
+Build and development environments require setuptools 84.1.0 or newer for [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w). Wheel users have no new runtime dependency on setuptools.
+
+## Upgrade
+
+Python 3.11 or newer is required. The optional fast extra uses json2xml-rs 1.1.0 or newer. Building that extension from source requires Rust 1.101 or newer. Prebuilt wheels do not require a local Rust compiler.
+
+```sh
+python -m pip install --upgrade 'json2xml==8.1.0'
+# With the optional Rust accelerator
+python -m pip install --upgrade 'json2xml[fast]==8.1.0'
+```
+
+[Full changelog from v8.0.0 to v8.1.0](https://github.com/vinitkumar/json2xml/compare/v8.0.0...v8.1.0)
+
+
 # json2xml 8.0.1
 
-Release date: 2026-10-16. Publication is pending final validation.
+Unreleased. The changes prepared on 2026-10-16 are included in 8.1.0.
 
 ## Security fixes
 

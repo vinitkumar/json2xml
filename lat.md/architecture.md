@@ -4,7 +4,7 @@ This file documents the main execution paths that turn JSON input into XML outpu
 
 ## Core pipeline
 
-The standard pipeline reads JSON into Python objects, passes that data through [[json2xml/json2xml.py#Json2xml]], and delegates serialization through the fast backend selector in [[json2xml/dicttoxml_fast.py#dicttoxml]].
+The standard pipeline reads JSON into Python objects, passes that data through [[json2xml/json2xml.py#Json2xml]], and delegates validation and serialization to [[json2xml/dicttoxml_fast.py#serialize_with_limits]].
 
 Library callers usually construct [[json2xml/json2xml.py#Json2xml]] with decoded JSON data. CLI callers reach the same bounded conversion path through [[json2xml/cli.py#read_input]]. Pretty output is indented by the serializer as it writes, so the library never parses XML.
 
@@ -23,6 +23,8 @@ Text, CDATA, custom attributes, and namespace declarations share XML 1.0 charact
 ## Backend selection
 
 The fast-path module prefers the Rust extension when it can preserve Python semantics, and falls back to the Python serializer for unsupported features.
+
+[[json2xml/dicttoxml_fast.py#serialize_with_limits]] uses a successful native budget check as proof of payload compatibility for that call alone. It still checks options before choosing a writer. When native validation is unavailable or declines the input, [[json2xml/dicttoxml_fast.py#_validate_conversion_budget]] runs before ordinary backend selection.
 
 [[json2xml/dicttoxml_fast.py#dicttoxml]] normalizes each call into the serializer's own `SerializerConfig` and asks a tiny backend selector seam to choose Rust or Python; the Python adapter hands that record to [[json2xml/dicttoxml.py#serialize]] unchanged. The Rust adapter accepts only requests whose semantics it can preserve, namely no `ids`, custom `item_func`, XML namespaces, XPath mode, root scalar payloads, or special `@` keys. At import time, the wrapper also verifies that an installed Rust backend rejects XML 1.0 forbidden characters; outdated or broken accelerators stay disabled so the Python security boundary cannot be bypassed.
 
@@ -101,6 +103,8 @@ Runtime dependencies are declared in `pyproject.toml` and mirrored by `uv.lock`;
 The urllib3 runtime floor is 2.8.0, excluding CVE-2026-97687 (HTTPS proxy TLS configuration), CVE-2026-97688 (Deflate streaming loop), and CVE-2026-97689 (unbounded chunk-size buffering). The lockfile, standalone benchmark commands and documentation pins meet this floor. urllib3 supports Python 3.10+, so this preserves json2xml's Python 3.11+ requirement.
 
 The Rust accelerator requires PyO3 0.29.1 or newer in the 0.29 series, excluding releases affected by GHSA-36hh-v3qg-5jq4's out-of-bounds list and tuple iterator reads.
+
+The Python build system and development extra require setuptools 84.1.0 or newer for GHSA-xmj3-9gf7-h52w. Runtime installations from wheels do not need setuptools.
 
 Read the Docs uses Python 3.14 to match the interpreter used to generate `docs/requirements.txt`. Sphinx 9.2 requires Python 3.13 or newer. To refresh the pins, run `uv tool run --python 3.14 --from pip-tools pip-compile --upgrade` in `docs/`. The input file `docs/requirements.in` keeps Requests at 2.34.2 or newer.
 

@@ -268,6 +268,22 @@ input. Average three calls per integer sample and time one call per sample
 otherwise. All 68 samples per version and input contribute to the medians.
 The SHA-256 digests of the XML matched for every input across versions.
 
+### End-to-end conversion in 8.1.0
+
+In a separate run with the same inputs and sampling order, time
+`Json2xml(data).to_xml()` including construction and resource checks.
+The baseline was commit `380386d` with json2xml-rs 1.0.0. The candidate
+used the 8.1.0 wrapper and json2xml-rs 1.1.0. All output digests matched.
+
+| Input | Baseline median | 8.1.0 median | Time saved |
+| --- | ---: | ---: | ---: |
+| 80 multiline strings | 2.361 ms | 1.577 ms | 33.2% |
+| 80 strings with a trailing newline | 2.079 ms | 0.821 ms | 60.5% |
+| 5,000 nested records | 9.959 ms | 7.579 ms | 23.9% |
+| 20,000 signed integers | 1.147 ms | 0.629 ms | 45.2% |
+| 80 long plain strings | 2.181 ms | 0.853 ms | 60.9% |
+| 1,250 strings with dense escapes and Unicode | 1.553 ms | 1.397 ms | 10.1% |
+
 ## Key Observations
 
 ### 1. Rust Extension is the Best Choice for Python Users 🦀

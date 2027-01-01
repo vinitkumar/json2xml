@@ -32,7 +32,9 @@ A local stub for the optional `json2xml_rs` module keeps static analysis aligned
 
 The Rust backend writes serializer output into Python's bytes writer instead of building a Rust string and copying it across the extension boundary. This keeps the fast path's peak output memory closer to the final `bytes` object.
 
-The Rust extension crate targets the Rust 2024 edition and pins `rust-version` to the current stable toolchain so native builds fail clearly on older compilers.
+The Rust extension crate targets the Rust 2024 edition and requires Rust 1.101. CI and the release wheel builders pin 1.101.0 so the compiler used for testing also builds the published binaries.
+
+The native writer checks UTF-8 blocks for possible forbidden XML characters before decoding individual characters to identify an error. It borrows exact string keys, shares normalized list parent names and writes signed decimal digits directly, retaining CDATA delimiters.
 
 The Cargo feature layout separates normal Rust/PyO3 tests from extension-module builds. `cargo test` uses the default `python` feature without extension-module linking, while maturin enables the `extension-module` feature for wheel builds.
 
@@ -57,6 +59,8 @@ The Python package version lives in `pyproject.toml` and `json2xml/__init__.py`.
 ## Performance benchmarks
 
 The benchmark docs record measured implementation tradeoffs so users can choose between Python, Rust, Go, and Zig without guessing.
+
+The [1.1.0 native writer comparison](../BENCHMARKS.md#native-writer-in-json2xml-rs-110) uses Rust 1.101.0 for both releases. The median for 5,000 nested records fell from 6.998 ms to 6.202 ms. All four workloads produced identical bytes across versions.
 
 The May 2026 benchmark on Apple Silicon shows the Rust extension as the best option for Python library calls, with 4-14x speedups over the optimized pure Python path and no process overhead. Go and Zig remain useful for native CLI workflows where startup cost is acceptable.
 

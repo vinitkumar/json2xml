@@ -6,7 +6,7 @@ A high-performance Rust implementation of the dicttoxml module using PyO3.
 
 ### Prerequisites
 
-- Rust (1.96+)
+- Rust (1.101+)
 - Python (3.11+)
 - maturin (`pip install maturin`)
 

@@ -4,10 +4,10 @@ Unreleased.
 
 ## First-time contributors
 
-Thank you to both contributors who made their first merged contributions to json2xml in this release.
+Thank you to two new contributors for fixing cases where a conversion could appear to succeed while producing unexpected output.
 
-- **Pawan Kumar ([@pawanriko](https://github.com/pawanriko))** reported [#513](https://github.com/vinitkumar/json2xml/issues/513), fixed malformed XML tags for keys containing colons and added regression tests in [#514](https://github.com/vinitkumar/json2xml/pull/514).
-- **[@Bulquerque](https://github.com/Bulquerque)** fixed an empty CLI output path that could silently send XML to stdout. [#516](https://github.com/vinitkumar/json2xml/pull/516) also added regression tests and documented the expected behavior.
+- **Pawan Kumar ([@pawanriko](https://github.com/pawanriko))** reported [#513](https://github.com/vinitkumar/json2xml/issues/513) and fixed malformed XML tags for keys containing colons in [#514](https://github.com/vinitkumar/json2xml/pull/514). The regression tests cover empty name components, multiple colons, whitespace and reserved prefixes.
+- **[@Bulquerque](https://github.com/Bulquerque)** fixed a CLI bug that silently sent XML to stdout when a script supplied an empty output path. [#516](https://github.com/vinitkumar/json2xml/pull/516) also added regression tests and documented the expected behavior.
 
 ## Faster compact XML
 
@@ -23,7 +23,7 @@ With 5,000 nested records on an Apple M1 Pro, median `Json2xml(data).to_xml()` t
 
 ## Dependency security
 
-This is the first published release since 8.0.0. It includes the fixes prepared for 8.0.1 in [PR #456](https://github.com/vinitkumar/json2xml/pull/456). The minimum urllib3 version is 2.8.0 for [HTTPS proxy TLS settings](https://github.com/urllib3/urllib3/security/advisories/GHSA-8988-9cw3-xx77), [Deflate streaming](https://github.com/urllib3/urllib3/security/advisories/GHSA-gh4c-6fx4-qh6g) and [chunk-size buffering](https://github.com/urllib3/urllib3/security/advisories/GHSA-vxq7-64xx-v4gw).
+This is the first Python release since 8.0.0. It includes the fixes prepared for 8.0.1 in [PR #456](https://github.com/vinitkumar/json2xml/pull/456). The minimum urllib3 version is 2.8.0 for [HTTPS proxy TLS settings](https://github.com/urllib3/urllib3/security/advisories/GHSA-8988-9cw3-xx77), [Deflate streaming](https://github.com/urllib3/urllib3/security/advisories/GHSA-gh4c-6fx4-qh6g) and [chunk-size buffering](https://github.com/urllib3/urllib3/security/advisories/GHSA-vxq7-64xx-v4gw).
 
 Build and development environments require setuptools 84.1.0 or newer for [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w). Wheel users have no new runtime dependency on setuptools.
 

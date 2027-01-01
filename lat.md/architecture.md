@@ -4,7 +4,7 @@ This file documents the main execution paths that turn JSON input into XML outpu
 
 ## Core pipeline
 
-The standard pipeline reads JSON into Python objects, passes that data through [[json2xml/json2xml.py#Json2xml]], and delegates serialization through the fast backend selector in [[json2xml/dicttoxml_fast.py#dicttoxml]].
+The standard pipeline reads JSON into Python objects, passes that data through [[json2xml/json2xml.py#Json2xml]], and delegates validation and serialization to [[json2xml/dicttoxml_fast.py#serialize_with_limits]].
 
 Library callers usually construct [[json2xml/json2xml.py#Json2xml]] with decoded JSON data. CLI callers reach the same bounded conversion path through [[json2xml/cli.py#read_input]]. Pretty output is indented by the serializer as it writes, so the library never parses XML.
 
@@ -24,6 +24,8 @@ Text, CDATA, custom attributes, and namespace declarations share XML 1.0 charact
 
 The fast-path module prefers the Rust extension when it can preserve Python semantics, and falls back to the Python serializer for unsupported features.
 
+[[json2xml/dicttoxml_fast.py#serialize_with_limits]] uses a successful native budget check as proof of payload compatibility for that call alone. It still checks options before choosing a writer. When native validation is unavailable or declines the input, [[json2xml/dicttoxml_fast.py#_validate_conversion_budget]] runs before ordinary backend selection.
+
 [[json2xml/dicttoxml_fast.py#dicttoxml]] normalizes each call into the serializer's own `SerializerConfig` and asks a tiny backend selector seam to choose Rust or Python; the Python adapter hands that record to [[json2xml/dicttoxml.py#serialize]] unchanged. The Rust adapter accepts only requests whose semantics it can preserve, namely no `ids`, custom `item_func`, XML namespaces, XPath mode, root scalar payloads, or special `@` keys. At import time, the wrapper also verifies that an installed Rust backend rejects XML 1.0 forbidden characters; outdated or broken accelerators stay disabled so the Python security boundary cannot be bypassed.
 
 The backend adapter protocol exposes its diagnostic name as a read-only property, matching the frozen adapter implementations while still allowing selector code to inspect backend metadata.
@@ -38,6 +40,8 @@ The native writer checks UTF-8 blocks for possible forbidden XML characters befo
 
 The Cargo feature layout separates normal Rust/PyO3 tests from extension-module builds. `cargo test` uses the default `python` feature without extension-module linking, while maturin enables the `extension-module` feature for wheel builds.
 
+Linux release wheels build on native x86-64 and ARM64 runners. This keeps the manylinux2014 target while avoiding an old cross-linker that cannot read Rust 1.101 GNU properties. The wheel matrix tests the ARM64 artifact on CPython 3.14 before publication.
+
 Release and CI workflows install the pinned Rust toolchain before building wheels or running Rust checks, so hosted runners do not silently use an older default compiler. Maturin actions also receive that pin directly because Linux wheel containers otherwise install their own floating stable toolchain. The macOS release build also provisions Python 3.11 explicitly so maturin emits wheels for the oldest supported interpreter even when runner images omit it.
 
 ## Development checks
@@ -50,11 +54,11 @@ The shared `UV_RUN` command installs the complete `dev` extra declared in `pypro
 
 ## Release packaging
 
-Package releases keep the Python wrapper and Rust accelerator requirements aligned and use `uv build`/`uv publish` so optional fast installs receive compatible wheels.
+Publish and verify the Rust accelerator on PyPI before raising the Python package’s optional `fast` requirement. Publishing the Python GitHub release triggers the PyPI workflow.
 
-Python 8.0.0 and Rust accelerator 1.0.0 require Python 3.11 or later. The Python `fast` extra requires `json2xml-rs>=1.0.0`; Python 3.10 users must stay on Python package 7.x. CI covers CPython and PyPy 3.11+; older interpreter jobs are excluded.
+json2xml 8.1.0 and json2xml-rs 1.1.0 require Python 3.11 or later. The `fast` extra requires `json2xml-rs>=1.1.0`. Building the accelerator from source requires Rust 1.101 or later. Python 3.10 users must stay on json2xml 7.x. CI covers CPython and PyPy 3.11+.
 
-The Python package version lives in `pyproject.toml` and `json2xml/__init__.py`. The Rust accelerator version lives in both `rust/Cargo.toml` and `rust/pyproject.toml`, with `rust/uv.lock` synchronized, and the Python `fast` extra should require the Rust package version that contains any expected accelerator behavior. Publish and verify the Rust package before updating that Python requirement and lockfile. Release notes live in `HISTORY.rst`, with the current release also summarized in `RELEASE_NOTES.md` for tag and PyPI copy. Each release includes matching versioned entries, security advisories and upgrade guidance where applicable, verified check results, and a changelog comparison from the previous Python `v*` tag rather than an intervening Rust tag. The release stays marked unreleased until its publication is scheduled. Publishing a Python GitHub release triggers the PyPI workflow; verify the registry upload and a fresh install separately.
+The Python package version lives in `pyproject.toml` and `json2xml/__init__.py`. The Rust accelerator version lives in both `rust/Cargo.toml` and `rust/pyproject.toml`, with `rust/uv.lock` synchronized, and the Python `fast` extra should require the Rust package version that contains any expected accelerator behavior. Refresh the root lockfile with `uv lock --refresh-package json2xml-rs` and check that unrelated packages are unchanged. Release notes live in `HISTORY.rst`, with the current release also summarized in `RELEASE_NOTES.md` for tag and PyPI copy. Each release includes matching versioned entries, security advisories and upgrade guidance where applicable, verified check results, and a changelog comparison from the previous Python `v*` tag rather than an intervening Rust tag. The release stays marked unreleased until its publication is scheduled. After publication, verify the wheel and source archive on PyPI and test fresh installs with and without the `fast` extra.
 
 ## Performance benchmarks
 
@@ -101,6 +105,8 @@ Runtime dependencies are declared in `pyproject.toml` and mirrored by `uv.lock`;
 The urllib3 runtime floor is 2.8.0, excluding CVE-2026-97687 (HTTPS proxy TLS configuration), CVE-2026-97688 (Deflate streaming loop), and CVE-2026-97689 (unbounded chunk-size buffering). The lockfile, standalone benchmark commands and documentation pins meet this floor. urllib3 supports Python 3.10+, so this preserves json2xml's Python 3.11+ requirement.
 
 The Rust accelerator requires PyO3 0.29.1 or newer in the 0.29 series, excluding releases affected by GHSA-36hh-v3qg-5jq4's out-of-bounds list and tuple iterator reads.
+
+The Python build system and development extra require setuptools 84.1.0 or newer for GHSA-xmj3-9gf7-h52w. Runtime installations from wheels do not need setuptools.
 
 Read the Docs uses Python 3.14 to match the interpreter used to generate `docs/requirements.txt`. Sphinx 9.2 requires Python 3.13 or newer. To refresh the pins, run `uv tool run --python 3.14 --from pip-tools pip-compile --upgrade` in `docs/`. The input file `docs/requirements.in` keeps Requests at 2.34.2 or newer.
 

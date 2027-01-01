@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=42", "wheel"]
+requires = ["setuptools>=84.1.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "json2xml"
-version = "8.0.1"
+version = "8.1.0"
 description = "Simple Python Library to convert JSON to XML"
 readme = "README.rst"
 requires-python = ">=3.11"
-license = { text = "Apache Software License 2.0" }
+license = "Apache-2.0"
 keywords = ["json2xml"]
 authors = [
     { name = "Vinit Kumar", email = "mail@vinitkumar.me" }
@@ -16,7 +16,6 @@ authors = [
 classifiers = [
     "Development Status :: 6 - Mature",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
     "Natural Language :: English",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -47,11 +46,11 @@ dev = [
     "pytest-xdist>=3.8.0",
     "coverage>=7.15.4",
     "ruff>=0.16.3",
-    "setuptools>=80.9.0",
+    "setuptools>=84.1.0",
     "pygments>=2.20.0",
     "xmltodict>=0.14.2",
 ]
-fast = ["json2xml-rs>=1.0.0"]
+fast = ["json2xml-rs>=1.1.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

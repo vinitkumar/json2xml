@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import logging
 import numbers
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -24,6 +24,8 @@ import json2xml.dicttoxml as _py_dicttoxml
 
 from .backend_selector import BackendSelector, rust_renders_root_identically
 from .dicttoxml import IdsOption, SerializerConfig
+from .types import JSONValue
+from .utils import InvalidDataError
 
 RustStringTransform = Callable[[str], str]
 
@@ -111,6 +113,28 @@ def get_backend() -> str:
     return "rust" if _RUST is not None else "python"
 
 
+def _validate_conversion_budget(
+    data: JSONValue, max_depth: int, max_items: int
+) -> None:
+    """Reject inputs whose nesting depth or item count exceeds a limit."""
+    stack: list[tuple[Any, int]] = [(data, 0)]
+    items = 0
+    while stack:
+        value, depth = stack.pop()
+        items += 1
+        if items > max_items:
+            raise InvalidDataError("JSON item limit exceeded")
+        if depth > max_depth:
+            raise InvalidDataError("JSON nesting depth limit exceeded")
+        if isinstance(value, Mapping):
+            for child in value.values():
+                stack.append((child, depth + 1))
+        elif isinstance(value, Sequence) and not isinstance(
+            value, (str, bytes, bytearray)
+        ):
+            stack.extend((child, depth + 1) for child in value)
+
+
 def check_conversion_budget(obj: Any, max_depth: int, max_items: int) -> bool:
     """Enforce nesting and item limits during the native payload walk.
 
@@ -137,9 +161,14 @@ class _RustBackendAdapter:
 
     def can_handle(self, request: SerializerConfig) -> bool:
         rust = _RUST
-        if rust is None:
-            return False
+        return (
+            rust is not None
+            and self.supports_options(request)
+            and rust.payload_is_supported(request.obj)
+        )
 
+    @staticmethod
+    def supports_options(request: SerializerConfig) -> bool:
         return not (
             request.ids is not None
             or request.item_func is not _py_dicttoxml.default_item_func
@@ -148,9 +177,6 @@ class _RustBackendAdapter:
             or request.indent is not None
             or not isinstance(request.obj, (dict, list))
             or not rust_renders_root_identically(request.root, request.custom_root)
-            # The native walk keeps this gate from costing more than the conversion it
-            # guards; rust_renders_identically is its pure-Python reference.
-            or not rust.payload_is_supported(request.obj)
         )
 
     def render(self, request: SerializerConfig) -> bytes:
@@ -185,7 +211,24 @@ class _PythonBackendAdapter:
         return _py_dicttoxml.serialize(request)
 
 
-_BACKEND_SELECTOR = BackendSelector(_RustBackendAdapter(), _PythonBackendAdapter())
+_RUST_BACKEND = _RustBackendAdapter()
+_BACKEND_SELECTOR = BackendSelector(_RUST_BACKEND, _PythonBackendAdapter())
+
+
+def serialize_with_limits(
+    request: SerializerConfig, max_depth: int, max_items: int
+) -> bytes:
+    """Validate and render one request without walking supported payloads twice."""
+    if check_conversion_budget(request.obj, max_depth, max_items):
+        # A successful native walk also proved payload compatibility. Options
+        # still decide whether this request needs the Python writer.
+        if _RUST_BACKEND.supports_options(request):
+            return _RUST_BACKEND.render(request)
+        return _py_dicttoxml.serialize(request)
+
+    # Older extensions can render supported payloads but cannot enforce limits.
+    _validate_conversion_budget(request.obj, max_depth, max_items)
+    return _BACKEND_SELECTOR.render(request)
 
 
 # @lat: [[architecture#Backend selection]]

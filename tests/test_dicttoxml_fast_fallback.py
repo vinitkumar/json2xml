@@ -13,6 +13,9 @@ import pytest
 import json2xml.dicttoxml_fast as fast_module
 from json2xml import dicttoxml as py_dicttoxml
 from json2xml.backend_selector import rust_renders_identically
+from json2xml.json2xml import Json2xml
+from json2xml.types import JSONValue
+from json2xml.utils import InvalidDataError
 
 
 def _gate_with_limits(
@@ -160,6 +163,37 @@ def test_budget_check_runs_natively(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert fast_module.check_conversion_budget({"a": 1}, 10, 20) is True
     gate.assert_called_once_with({"a": 1}, max_depth=10, max_items=20)
+
+
+# @lat: [[tests#Conversion behavior#Single native payload walk]]
+def test_native_budget_verdict_is_used_once_per_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    gate = Mock(side_effect=_gate_with_limits)
+    bindings = _fake_bindings(payload_is_supported=gate)
+    monkeypatch.setattr(fast_module, "_RUST", bindings)
+    values: list[JSONValue] = [1]
+    payload: dict[str, JSONValue] = {"a": values}
+    converter = Json2xml(payload, max_depth=7, max_items=3)
+    assert converter.to_xml() == b"<rust/>"
+    gate.assert_called_once_with(payload, max_depth=7, max_items=3)
+
+    # A later call must check the input again, even on the same converter.
+    values.append(2)
+    gate.side_effect = ValueError("JSON item limit exceeded")
+    with pytest.raises(InvalidDataError, match="JSON item limit exceeded"):
+        converter.to_xml()
+    assert gate.call_count == 2
+
+
+def test_native_budget_does_not_override_python_options(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rust_backend = _force_rust_backend(monkeypatch)
+    assert isinstance(Json2xml({"key": 1}, pretty=True).to_xml(), str)
+    xpath = Json2xml({"key": 1}, xpath_format=True).to_xml()
+    assert isinstance(xpath, bytes) and b"<number" in xpath
+    rust_backend.assert_not_called()
 
 
 # @lat: [[tests#Conversion behavior#Outdated Rust backends stay disabled]]

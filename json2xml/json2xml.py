@@ -1,7 +1,5 @@
-from collections.abc import Mapping, Sequence
-from typing import Any
-
 from . import dicttoxml_fast as dicttoxml
+from .dicttoxml import SerializerConfig, default_item_func
 from .types import JSONValue
 from .utils import InvalidDataError
 
@@ -15,28 +13,6 @@ def _positive_limit(name: str, value: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         raise ValueError(f"{name} must be a positive integer")
     return value
-
-
-def _validate_conversion_budget(
-    data: JSONValue, max_depth: int, max_items: int
-) -> None:
-    """Reject inputs whose nesting depth or item count exceeds a limit."""
-    stack: list[tuple[Any, int]] = [(data, 0)]
-    items = 0
-    while stack:
-        value, depth = stack.pop()
-        items += 1
-        if items > max_items:
-            raise InvalidDataError("JSON item limit exceeded")
-        if depth > max_depth:
-            raise InvalidDataError("JSON nesting depth limit exceeded")
-        if isinstance(value, Mapping):
-            for child in value.values():
-                stack.append((child, depth + 1))
-        elif isinstance(value, Sequence) and not isinstance(
-            value, (str, bytes, bytearray)
-        ):
-            stack.extend((child, depth + 1) for child in value)
 
 
 # @lat: [[architecture#Core pipeline]]
@@ -98,16 +74,11 @@ class Json2xml:
         """
         if self.data is not None:
             try:
-                # The native gate walks the payload anyway, so it enforces the budget
-                # when it can; the Python walk remains for every other case.
-                if not dicttoxml.check_conversion_budget(
-                    self.data, self.max_depth, self.max_items
-                ):
-                    _validate_conversion_budget(
-                        self.data, self.max_depth, self.max_items
-                    )
-                xml_data = dicttoxml.dicttoxml(
-                    self.data,
+                request = SerializerConfig(
+                    obj=self.data,
+                    ids=None,
+                    item_func=default_item_func,
+                    xml_namespaces=None,
                     root=self.root,
                     custom_root=self.wrapper,
                     attr_type=self.attr_type,
@@ -117,6 +88,9 @@ class Json2xml:
                     list_headers=self.list_headers,
                     max_output_bytes=self.max_output_bytes,
                     indent=PRETTY_INDENT if self.pretty else None,
+                )
+                xml_data = dicttoxml.serialize_with_limits(
+                    request, self.max_depth, self.max_items
                 )
             except (ValueError, TypeError) as error:
                 # ValueError covers limits and forbidden characters; TypeError covers

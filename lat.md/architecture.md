@@ -40,6 +40,8 @@ The native writer checks UTF-8 blocks for possible forbidden XML characters befo
 
 The Cargo feature layout separates normal Rust/PyO3 tests from extension-module builds. `cargo test` uses the default `python` feature without extension-module linking, while maturin enables the `extension-module` feature for wheel builds.
 
+Linux release wheels build on native x86-64 and ARM64 runners. This keeps the manylinux2014 target while avoiding an old cross-linker that cannot read Rust 1.101 GNU properties. The wheel matrix tests the ARM64 artifact on CPython 3.14 before publication.
+
 Release and CI workflows install the pinned Rust toolchain before building wheels or running Rust checks, so hosted runners do not silently use an older default compiler. Maturin actions also receive that pin directly because Linux wheel containers otherwise install their own floating stable toolchain. The macOS release build also provisions Python 3.11 explicitly so maturin emits wheels for the oldest supported interpreter even when runner images omit it.
 
 ## Development checks

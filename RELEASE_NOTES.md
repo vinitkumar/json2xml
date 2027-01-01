@@ -1,6 +1,6 @@
 # json2xml 8.1.0
 
-Unreleased.
+Released 2027-01-02.
 
 ## First-time contributors
 

@@ -1,4 +1,4 @@
-8.1.0 / Unreleased
+8.1.0 / 2027-01-02
 ==================
 
   * perf: check supported payloads once per conversion and speed up native XML validation, integer output and list handling in json2xml-rs 1.1.0 (PR #518)
@@ -6,7 +6,7 @@
   * fix: `@Bulquerque <https://github.com/Bulquerque>`_ added an error for explicitly empty CLI output paths, regression tests and documentation in `PR #516 <https://github.com/vinitkumar/json2xml/pull/516>`_. Omitting the option still writes to stdout.
   * security: include the unreleased 8.0.1 urllib3 fixes and require setuptools 84.1.0 or newer for builds and development (GHSA-xmj3-9gf7-h52w)
   * docs: refresh documentation dependencies and build with Python 3.14 on Read the Docs (PR #517)
-  * compatibility: keep Python 3.11 or later and use Rust 1.101 for accelerator source builds
+  * compatibility: keep Python 3.11 or later. The optional ``fast`` extra requires ``json2xml-rs>=1.1.0``. Building the accelerator from source requires Rust 1.101 or later.
 
   Upgrade with ``python -m pip install --upgrade "json2xml[fast]==8.1.0"``
   or omit ``[fast]`` for pure Python.

@@ -50,7 +50,7 @@ dev = [
     "pygments>=2.20.0",
     "xmltodict>=0.14.2",
 ]
-fast = ["json2xml-rs>=1.0.0"]
+fast = ["json2xml-rs>=1.1.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

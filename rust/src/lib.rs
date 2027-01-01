@@ -27,16 +27,23 @@ fn invalid_xml_char(s: &str) -> Option<char> {
     // In valid UTF-8, the only forbidden XML characters are C0 controls
     // and U+FFFE/U+FFFF (both start with 0xEF). Check whole blocks before
     // decoding characters, keeping the scalar path for the exact diagnostic.
-    let (blocks, tail) = s.as_bytes().as_chunks::<16>();
-    let suspect = |&b: &u8| b < 0x20 || b == 0xef;
-    if !blocks
+    const WIDTH: usize = 16;
+    let (blocks, _) = s.as_bytes().as_chunks::<WIDTH>();
+    let clean_blocks = blocks
         .iter()
-        .any(|block| block.iter().fold(false, |found, b| found | suspect(b)))
-        && !tail.iter().any(suspect)
-    {
-        return None;
-    }
-    s.chars().find(|character| {
+        .position(|block| {
+            // Check the exact control byte only in blocks that contain one.
+            // Tabs, carriage returns and newlines are ordinary XML text.
+            block.contains(&0xef)
+                || (block.iter().copied().min().unwrap() < 0x20
+                    && block
+                        .iter()
+                        .any(|&b| matches!(b, 0..=8 | 11 | 12 | 14..=31)))
+        })
+        .unwrap_or(blocks.len());
+    // A block can start in the middle of a multibyte character.
+    let start = s.floor_char_boundary(clean_blocks * WIDTH);
+    s[start..].chars().find(|character| {
         let codepoint = u32::from(*character);
         !matches!(codepoint, 0x9 | 0xA | 0xD | 0x20..=0xD7FF | 0xE000..=0xFFFD | 0x10000..=0x10FFFF)
     })
@@ -839,6 +846,8 @@ mod tests {
     fn xml_char_scan_checks_blocks_and_tail() {
         for offset in 0..48 {
             let prefix = "a".repeat(offset);
+            let multiline = format!("{prefix}\n\t\r🎉\u{1f}more text in this block");
+            assert_eq!(invalid_xml_char(&multiline), Some('\u{1f}'));
             for bad in ['\0', '\u{b}', '\u{1f}', '\u{fffe}', '\u{ffff}'] {
                 assert_eq!(invalid_xml_char(&format!("{prefix}{bad}")), Some(bad));
                 assert_eq!(

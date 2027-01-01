@@ -60,7 +60,7 @@ The Python package version lives in `pyproject.toml` and `json2xml/__init__.py`.
 
 The benchmark docs record measured implementation tradeoffs so users can choose between Python, Rust, Go, and Zig without guessing.
 
-The [1.1.0 native writer comparison](../BENCHMARKS.md#native-writer-in-json2xml-rs-110) uses Rust 1.101.0 for both releases. The median for 5,000 nested records fell from 6.998 ms to 6.202 ms. All four workloads produced identical bytes across versions.
+The [1.1.0 native writer comparison](../BENCHMARKS.md#native-writer-in-json2xml-rs-110) uses Rust 1.101.0 for both releases. The median for 5,000 nested records fell from 7.326 ms to 6.416 ms. All six workloads produced identical bytes across versions.
 
 The May 2026 benchmark on Apple Silicon shows the Rust extension as the best option for Python library calls, with 4-14x speedups over the optimized pure Python path and no process overhead. Go and Zig remain useful for native CLI workflows where startup cost is acceptable.
 
